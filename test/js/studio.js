@@ -2585,6 +2585,18 @@ $('stage').addEventListener('pointerdown',e=>{
  let p=point(e);snapshot();pointers.clear();pointers.set(e.pointerId,p);
  drag=beginSingle(l,e,p,h?h.dataset.handle:g?'move':'pending');captured(e);renderCard();e.preventDefault();
 });
+// Preview-only snapping guides; never included in exported scene.
+function snapMove(l){
+ const svg=$('cardSVG');if(!svg)return [];
+ if(!$('snapEnabled')?.checked)return [];
+ const r=svg.getBoundingClientRect();if(!r.width||!r.height)return [];
+ function ext(a){let [w,h]=bounds(a),t=a.rot*Math.PI/180;return [(Math.abs(Math.cos(t))*w+Math.abs(Math.sin(t))*h)*a.scale/2,(Math.abs(Math.sin(t))*w+Math.abs(Math.cos(t))*h)*a.scale/2]}
+ let [ex,ey]=ext(l),xs=[0,W/2,W],ys=[0,H/2,H];
+ for(const a of current().layers){if(a.id===l.id)continue;let [x,y]=ext(a);xs.push(a.x-x,a.x,a.x+x);ys.push(a.y-y,a.y,a.y+y)}
+ function nearest(v,offsets,targets,limit){let best=null;for(const o of offsets)for(const t of targets){let d=t-v-o;if(Math.abs(d)<=limit&&(!best||Math.abs(d)<Math.abs(best.d)))best={d,t}}return best}
+ let x=nearest(l.x,[0,-ex,ex],xs,5*W/r.width),y=nearest(l.y,[0,-ey,ey],ys,5*H/r.height);if(x)l.x+=x.d;if(y)l.y+=y.d;return [x?.t,y?.t];
+}
+function showSnap(g=[]){let svg=$('cardSVG');if(!svg)return;svg.querySelector('[data-snap-guides]')?.remove();if(!g.some(Number.isFinite))return;let group=document.createElementNS('http://www.w3.org/2000/svg','g');group.setAttribute('data-snap-guides','');group.setAttribute('pointer-events','none');for(let i=0;i<2;i++){if(!Number.isFinite(g[i]))continue;let line=document.createElementNS(group.namespaceURI,'line');let a=i?[0,g[i],W,g[i]]:[g[i],0,g[i],H];['x1','y1','x2','y2'].forEach((k,j)=>line.setAttribute(k,a[j]));line.setAttribute('stroke','#a45bc4');line.setAttribute('stroke-dasharray','6 4');line.setAttribute('stroke-width','1.5');line.setAttribute('vector-effect','non-scaling-stroke');group.append(line)}svg.append(group)}
 $('stage').addEventListener('pointermove',e=>{
  if(!drag||!pointers.has(e.pointerId)||drag.face!==side)return;
  let l=current().layers.find(l=>l.id===drag.id);if(!l||l.locked){drag=null;pointers.clear();return}
@@ -2596,7 +2608,7 @@ $('stage').addEventListener('pointermove',e=>{
  else if(drag.kind==='scale')l.scale=clamp(drag.scale*Math.hypot(p.x-l.x,p.y-l.y)/Math.max(drag.radius,1),.1,4);
  else if(drag.kind==='rotate')l.rot=((drag.rot+(Math.atan2(p.y-l.y,p.x-l.x)-drag.angle)*180/Math.PI+540)%360)-180;
  else return;
- geometryOnly(l);e.preventDefault();
+ const guides=drag.kind==='move'?snapMove(l):[];geometryOnly(l);showSnap(guides);e.preventDefault();
 });
 function endPointer(e){
  if(!pointers.has(e.pointerId))return;pointers.delete(e.pointerId);
