@@ -1,4 +1,4 @@
-const CACHE='nini-test-v952';const PREFIX='nini-test-v';const CORE=['./','./index.html','./manifest.webmanifest','./js/studio.js?v=951','./js/glyphs.js','./js/yingtang.js?v=952','./js/pwa.js?v=951',...Array.from({length:5},(_,i)=>`./css/style-${i+1}.css`),'./assets/icons/nini-180.png','./assets/icons/nini-192.png','./assets/icons/nini-512.png'];
+const CACHE='nini-test-v960';const PREFIX='nini-test-v';const CORE=['./','./index.html','./manifest.webmanifest','./js/studio.js?v=951','./js/glyphs.js','./js/yingtang.js?v=960','./js/pwa.js?v=951',...Array.from({length:5},(_,i)=>`./css/style-${i+1}.css`),'./assets/icons/nini-180.png','./assets/icons/nini-192.png','./assets/icons/nini-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE))));
 self.addEventListener('message',e=>{if(e.data==='ACTIVATE_UPDATE')self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith(PREFIX)&&k!==CACHE)await caches.delete(k);await self.clients.claim()})()));
