@@ -2624,6 +2624,7 @@ function drawTemplates(){
  let node=$('templates');node.replaceChildren();
  function apply(id){if(project.back.layers.some(l=>l.locked)){toast('卡背有已锁定图层，请先解锁再更换模板');return}if((project.back.layers.length||project.back.template)&&!confirm('应用模板只会替换卡背图层，正面照片和图层不变。继续？'))return;snapshot();project.back=id?makeTemplate(id):makeTemplate(templateDefs[templateDefs.length-1]);side='back';selected=null;previewOnly=false;sync()}
  for(let [i,g] of CARD_GROUPS.entries()){if(templateFilter&&templateFilter!==i+1)continue;for(let id of g[1]){let a=CARD_ART[id],b=document.createElement('button');b.className='templateBtn';b.innerHTML='<img loading="lazy" decoding="async" src="'+a.thumb+'" alt="" /><span>'+esc(a.name)+'</span>';b.onclick=()=>apply(id);node.append(b)}}
+ const counter=$('templateCount');if(counter)counter.textContent=node.childElementCount+' 款';
  let b=document.createElement('button');b.className='templateBtn';b.textContent='＋ 空白卡背';b.onclick=()=>apply(null);node.append(b)
 }
 function drawPalette(){
@@ -2677,7 +2678,7 @@ $('saveOverlay').onclick=e=>{if(e.target===$('saveOverlay'))hideSave()};
 $('saveAlbum').onclick=()=>{if(!storageReady||albumBusy||saveOpen)return;saveOpen=true;$('saveMini').replaceChildren(imgCard(project.front),imgCard(project.back));$('cardName').value=project.name==='未命名小卡'?'':project.name;const existing = album.find(record => record.id === currentId);
 $('saveUpdate').hidden = !existing;
 $('saveResult').textContent = existing ? '收藏为新卡会在卡册多存一张。选「更新原卡」可保存到原来的位置。' : '正反面和全部可编辑图层将一起保存。';
-$('saveOverlay').hidden=false;$('cardName').focus()};
+window.prepareDest?.();$('saveOverlay').hidden=false;$('cardName').focus()};
 function draftName(){return $('cardName').value.trim().slice(0,60)||'未命名小卡'}
 function recoverableOldCards(){
   const knownIds = new Set(album.map(entry => entry.id));
@@ -2735,7 +2736,7 @@ async function confirmSave(updateExisting = false){
     const next = updateExisting ? album.map(entry => entry.id === id ? record : entry) : [record, ...album];
     if (await persist(next)) {
       project.name = name;
-      currentId = id;
+      currentId = id; window.assignDest?.(id);
       saved = true;
       scheduleDraft();
     } else {
@@ -2891,7 +2892,7 @@ function downloadableCardName(name) {
   return (name || 'NINI').replace(/[\\/:*?"<>|]/g, '_');
 }
 
-async function exportShowcase(card, button) {
+async function exportShowcase(card, button, phone=false) {
   if (!card || button.disabled) return;
   const gaps = [...new Set([...issues(card.front), ...issues(card.back)])];
   if (gaps.length) { toast('先补齐缺字或素材：' + gaps.join('、')); return; }
@@ -2932,7 +2933,7 @@ async function exportShowcase(card, button) {
     }
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
     if (!blob) throw Error('无法生成图片');
-    download(blob, downloadableCardName(card.name) + '-双面展示.png');
+    (phone?window.phonePic:download)(blob, downloadableCardName(card.name) + '-双面展示.png');
   } catch (error) {
     toast('展示图下载失败：' + error.message);
   } finally {
