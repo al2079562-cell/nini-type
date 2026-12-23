@@ -1,5 +1,12 @@
-const CACHE='nini-test-v990';const PREFIX='nini-test-v';const CORE=['./css/books.css','./js/mobile.js','./assets/books/0-0.webp','./assets/books/0-1.webp','./assets/books/0-2.webp','./assets/books/1-0.webp','./assets/books/2-0.webp','./assets/books/2-1.webp','./assets/books/2-2.webp','./assets/books/3-0.webp','./assets/books/3-1.webp','./assets/books/3-2.webp','./assets/books/4-0.webp','./assets/books/bear.webp','./assets/books/kai.png','./assets/books/mint.png','./','./index.html','./manifest.webmanifest','./js/studio.js?v=990','./js/glyphs.js','./js/album97.js?v=990','./js/yingtang.js?v=980','./js/pwa.js?v=951',...Array.from({length:5},(_,i)=>`./css/style-${i+1}.css`),'./assets/icons/nini-180.png','./assets/icons/nini-192.png','./assets/icons/nini-512.png'];
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE))));
-self.addEventListener('message',e=>{if(e.data==='ACTIVATE_UPDATE')self.skipWaiting()});
-self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith(PREFIX)&&k!==CACHE)await caches.delete(k);await self.clients.claim()})()));
-self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==location.origin||!u.href.startsWith(self.registration.scope))return;e.respondWith((async()=>{const c=await caches.open(CACHE);try{const res=await fetch(r);if(res.ok)await c.put(r,res.clone());return res}catch(err){const hit=await c.match(r);if(hit)return hit;if(r.mode==='navigate')return (await c.match('./index.html'))||Response.error();return Response.error()}})())});
+const PREFIX='nini-test-v',CACHE=PREFIX+'991'
+const core=['./index.html']
+self.addEventListener('install',e=>e.waitUntil((async()=>{let c=await caches.open(CACHE);for(let u of core){let r=await caches.match(u);if(!r||u==='./index.html')r=await fetch(u,{cache:'no-cache'});if(!r.ok)throw Error(u);await c.put(u,r)}})()))
+self.addEventListener('activate',e=>e.waitUntil((async()=>{for(let k of await caches.keys())if(k.startsWith(PREFIX)&&k!==CACHE)await caches.delete(k);await self.clients.claim()})()))
+self.addEventListener('message',e=>{if(e.data==='ACTIVATE_UPDATE')self.skipWaiting()})
+self.addEventListener('fetch',e=>{
+let req=e.request,u=new URL(req.url)
+if(req.method!=='GET'||!u.href.startsWith(self.registration.scope)||req.headers.has('range')||/nini-album-.*json$/.test(u.pathname))return
+e.respondWith((async()=>{let c=await caches.open(CACHE),nav=req.mode==='navigate',hit=await c.match(nav?'./index.html':req)
+if(hit&&!nav)return hit;if(hit&&nav){let controller=new AbortController(),timer=setTimeout(()=>controller.abort(),2200);try{let r=await fetch(req,{signal:controller.signal});return r.ok?r:hit}catch{return hit}finally{clearTimeout(timer)}}
+try{let res=await fetch(req);if(res.ok&&!nav)c.put(req,res.clone()).catch(()=>{});return res}catch(err){return hit||Response.error()}})())
+})
